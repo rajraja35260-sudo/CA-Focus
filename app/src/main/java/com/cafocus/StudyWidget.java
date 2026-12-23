@@ -3,11 +3,11 @@ package com.cafocus;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.app.PendingIntent;
-import android.widget.RemoteViews;
 import android.content.SharedPreferences;
+import android.widget.RemoteViews;
 
 public class StudyWidget extends AppWidgetProvider {
 
@@ -17,7 +17,6 @@ public class StudyWidget extends AppWidgetProvider {
         AppWidgetManager manager,
         int[] ids
     ) {
-
         SharedPreferences prefs =
             context.getSharedPreferences(
                 "CA_FOCUS",
@@ -38,7 +37,6 @@ public class StudyWidget extends AppWidgetProvider {
             );
 
             StringBuilder display = new StringBuilder();
-
             int completed = 0;
 
             for (int i = 0; i < tasks.length; i++) {
@@ -48,9 +46,7 @@ public class StudyWidget extends AppWidgetProvider {
                     false
                 );
 
-                if (done) {
-                    completed++;
-                }
+                if (done) completed++;
 
                 display.append(done ? "✓ " : "○ ");
                 display.append(tasks[i]);
@@ -61,7 +57,7 @@ public class StudyWidget extends AppWidgetProvider {
                 display.append("No tasks added yet");
             }
 
-            display.append("\n\nProgress: ");
+            display.append("\nProgress: ");
             display.append(completed);
             display.append(" / ");
             display.append(tasks.length);
