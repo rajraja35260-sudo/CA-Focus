@@ -1,3 +1,4 @@
+
 package com.cafocus;
 
 import android.appwidget.AppWidgetManager;
@@ -7,9 +8,6 @@ import android.content.Intent;
 import android.app.PendingIntent;
 import android.widget.RemoteViews;
 import android.content.SharedPreferences;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 public class StudyWidget extends AppWidgetProvider {
 
@@ -21,11 +19,16 @@ public class StudyWidget extends AppWidgetProvider {
     ) {
 
         SharedPreferences prefs =
-            context.getSharedPreferences("CA_FOCUS", Context.MODE_PRIVATE);
+            context.getSharedPreferences(
+                "CA_FOCUS",
+                Context.MODE_PRIVATE
+            );
 
         String saved = prefs.getString("tasks", "");
+
         String[] tasks = saved.isEmpty()
-            ? new String[0] : saved.split("\n");
+            ? new String[0]
+            : saved.split("\n");
 
         for (int id : ids) {
 
@@ -40,9 +43,14 @@ public class StudyWidget extends AppWidgetProvider {
 
             for (int i = 0; i < tasks.length; i++) {
 
-                boolean done = prefs.getBoolean("done_" + i, false);
+                boolean done = prefs.getBoolean(
+                    "done_" + i,
+                    false
+                );
 
-                if (done) completed++;
+                if (done) {
+                    completed++;
+                }
 
                 display.append(done ? "✓ " : "○ ");
                 display.append(tasks[i]);
@@ -53,12 +61,20 @@ public class StudyWidget extends AppWidgetProvider {
                 display.append("No tasks added yet");
             }
 
+            display.append("\n\nProgress: ");
+            display.append(completed);
+            display.append(" / ");
+            display.append(tasks.length);
+
             views.setTextViewText(
                 R.id.widget_tasks,
                 display.toString().trim()
             );
 
-            Intent intent = new Intent(context, TaskActivity.class);
+            Intent intent = new Intent(
+                context,
+                TaskActivity.class
+            );
 
             PendingIntent pending = PendingIntent.getActivity(
                 context,
@@ -69,11 +85,13 @@ public class StudyWidget extends AppWidgetProvider {
             );
 
             views.setOnClickPendingIntent(
-                R.id.widget_title, pending
+                R.id.widget_title,
+                pending
             );
 
             views.setOnClickPendingIntent(
-                R.id.widget_tasks, pending
+                R.id.widget_tasks,
+                pending
             );
 
             manager.updateAppWidget(id, views);
