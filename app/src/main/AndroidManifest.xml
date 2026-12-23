@@ -6,6 +6,10 @@
         android:label="CA Focus"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <activity
+            android:name=".TaskActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".StudyWidget"
             android:exported="true">
