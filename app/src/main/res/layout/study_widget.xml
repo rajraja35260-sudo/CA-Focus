@@ -16,21 +16,23 @@
         android:textSize="12sp"
         android:textStyle="bold"/>
 
-    <TextView
+    <TextClock
         android:id="@+id/widget_clock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="09:30 PM"
+        android:format12Hour="hh:mm a"
+        android:format24Hour="HH:mm"
         android:textColor="#FFFFFF"
         android:textSize="32sp"
         android:textStyle="bold"/>
 
-    <TextView
+    <TextClock
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Wednesday, 23 December"
+        android:format12Hour="EEEE, dd MMMM"
+        android:format24Hour="EEEE, dd MMMM"
         android:textColor="#A5B4C5"
         android:textSize="12sp"/>
 
@@ -54,7 +56,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="○ Accounts Revision&#10;○ Law Revision&#10;○ QA Practice"
+        android:text="No tasks added yet"
         android:textColor="#D5DCE5"
         android:textSize="13sp"
         android:lineSpacingExtra="8dp"/>
