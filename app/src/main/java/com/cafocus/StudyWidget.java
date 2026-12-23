@@ -3,6 +3,8 @@ package com.cafocus;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.content.Intent;
+import android.app.PendingIntent;
 import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -14,9 +16,10 @@ public class StudyWidget extends AppWidgetProvider {
     public void onUpdate(
         Context context,
         AppWidgetManager manager,
-        int[] appWidgetIds
+        int[] ids
     ) {
-        for (int id : appWidgetIds) {
+
+        for (int id : ids) {
 
             RemoteViews views = new RemoteViews(
                 context.getPackageName(),
@@ -33,12 +36,27 @@ public class StudyWidget extends AppWidgetProvider {
                 Locale.getDefault()
             ).format(new Date());
 
-            views.setTextViewText(
-                R.id.widget_clock, time
+            views.setTextViewText(R.id.widget_clock, time);
+            views.setTextViewText(R.id.widget_date, date);
+
+            Intent intent = new Intent(context, TaskActivity.class);
+
+            PendingIntent pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT |
+                PendingIntent.FLAG_IMMUTABLE
             );
 
-            views.setTextViewText(
-                R.id.widget_date, date
+            views.setOnClickPendingIntent(
+                R.id.widget_title,
+                pendingIntent
+            );
+
+            views.setOnClickPendingIntent(
+                R.id.widget_tasks,
+                pendingIntent
             );
 
             manager.updateAppWidget(id, views);
