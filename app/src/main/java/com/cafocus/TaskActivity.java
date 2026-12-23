@@ -1,14 +1,11 @@
-
 package com.cafocus;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.SharedPreferences;
-import android.content.Intent;
-import android.widget.*;
 import android.graphics.Color;
+import android.view.Gravity;
+import android.widget.*;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -18,12 +15,12 @@ public class TaskActivity extends Activity {
 
     LinearLayout taskList;
     EditText taskInput;
+    TextView progress;
     SharedPreferences prefs;
 
     private String today() {
         return new SimpleDateFormat(
-            "yyyyMMdd",
-            Locale.getDefault()
+            "yyyyMMdd", Locale.getDefault()
         ).format(new Date());
     }
 
@@ -42,27 +39,60 @@ public class TaskActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         prefs = getSharedPreferences(
-            "CA_FOCUS",
-            MODE_PRIVATE
+            "CA_FOCUS", MODE_PRIVATE
         );
 
         checkNewDay();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 24, 24, 24);
+        root.setPadding(24, 28, 24, 24);
         root.setBackgroundColor(0xFF10151D);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root);
 
         TextView title = new TextView(this);
         title.setText("CA FOCUS");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
+        title.setTextSize(30);
+        title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Your daily study tasks");
+        subtitle.setText("YOUR DAILY STUDY DASHBOARD");
         subtitle.setTextColor(0xFFA5B4C5);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setTextSize(12);
         root.addView(subtitle);
+
+        TextView clock = new TextView(this);
+        clock.setTextSize(34);
+        clock.setTextColor(Color.WHITE);
+        clock.setGravity(Gravity.CENTER);
+        clock.setPadding(0, 25, 0, 0);
+        root.addView(clock);
+
+        TextView date = new TextView(this);
+        date.setTextColor(0xFFA5B4C5);
+        date.setGravity(Gravity.CENTER);
+        root.addView(date);
+
+        SimpleDateFormat timeFormat =
+            new SimpleDateFormat("hh:mm a", Locale.getDefault());
+
+        SimpleDateFormat dateFormat =
+            new SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault());
+
+        clock.setText(timeFormat.format(new Date()));
+        date.setText(dateFormat.format(new Date()));
+
+        TextView heading = new TextView(this);
+        heading.setText("TODAY'S STUDY TASKS");
+        heading.setTextColor(Color.WHITE);
+        heading.setTextSize(18);
+        heading.setPadding(0, 35, 0, 15);
+        root.addView(heading);
 
         taskInput = new EditText(this);
         taskInput.setHint("Enter study task");
@@ -73,6 +103,12 @@ public class TaskActivity extends Activity {
         Button add = new Button(this);
         add.setText("ADD TASK");
         root.addView(add);
+
+        progress = new TextView(this);
+        progress.setTextColor(0xFF72D5A3);
+        progress.setTextSize(17);
+        progress.setPadding(0, 20, 0, 20);
+        root.addView(progress);
 
         taskList = new LinearLayout(this);
         taskList.setOrientation(LinearLayout.VERTICAL);
@@ -96,14 +132,13 @@ public class TaskActivity extends Activity {
                     .apply();
 
                 taskInput.setText("");
-
                 refreshTasks();
-                updateWidget();
             }
         });
 
         refreshTasks();
-        updateWidget();
+
+        setContentView(scroll);
     }
 
     private void refreshTasks() {
@@ -136,54 +171,19 @@ public class TaskActivity extends Activity {
                 (button, checked) -> {
 
                     prefs.edit()
-                        .putBoolean(
-                            "done_" + index,
-                            checked
-                        )
+                        .putBoolean("done_" + index, checked)
                         .apply();
 
                     refreshTasks();
-                    updateWidget();
                 }
             );
 
             taskList.addView(check);
         }
 
-        TextView progress = new TextView(this);
-
         progress.setText(
             "DAILY PROGRESS: " +
             completed + " / " + tasks.length
         );
-
-        progress.setTextColor(0xFF72D5A3);
-        progress.setTextSize(16);
-
-        taskList.addView(progress);
-    }
-
-    private void updateWidget() {
-
-        AppWidgetManager manager =
-            AppWidgetManager.getInstance(this);
-
-        ComponentName component =
-            new ComponentName(this, StudyWidget.class);
-
-        int[] ids = manager.getAppWidgetIds(component);
-
-        Intent intent = new Intent(this, StudyWidget.class);
-
-        intent.setAction(
-            AppWidgetManager.ACTION_APPWIDGET_UPDATE
-        );
-
-        intent.putExtra(
-            AppWidgetManager.EXTRA_APPWIDGET_IDS,
-            ids
-        );
-
-        sendBroadcast(intent);
     }
 }
