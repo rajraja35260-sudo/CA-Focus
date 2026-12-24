@@ -1,4 +1,3 @@
-
 package com.cafocus;
 
 import android.app.Activity;
@@ -10,6 +9,8 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.*;
+import android.content.Intent;
+import android.content.SharedPreferences;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -18,17 +19,14 @@ import java.util.Locale;
 public class TaskActivity extends Activity {
 
     private FocusTimer timer;
-
     private Handler handler = new Handler();
 
     private LinearLayout root;
     private TextView timerText;
     private TextView totalText;
     private TextView statusText;
-    private TextView pageTitle;
 
     private int currentPage = 0;
-
     private float startX;
 
     private final int BG = 0xFF080D17;
@@ -50,7 +48,9 @@ public class TaskActivity extends Activity {
                 );
 
                 statusText.setText(
-                    timer.isRunning() ? "FOCUS SESSION RUNNING" : "READY TO FOCUS"
+                    timer.isRunning()
+                        ? "FOCUS SESSION RUNNING"
+                        : "READY TO FOCUS"
                 );
             }
 
@@ -64,9 +64,28 @@ public class TaskActivity extends Activity {
 
         timer = new FocusTimer(this);
 
-        showPage(0);
+        if (timer.isRunning()) {
+            startFocusService();
+        }
 
+        showPage(0);
         handler.post(ticker);
+    }
+
+    private void startFocusService() {
+        Intent service = new Intent(this, FocusService.class);
+
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            startForegroundService(service);
+        } else {
+            startService(service);
+        }
+    }
+
+    private void stopFocusService() {
+        Intent service = new Intent(this, FocusService.class);
+        service.setAction("STOP");
+        startService(service);
     }
 
     private TextView text(String value, int size, int color) {
@@ -119,11 +138,10 @@ public class TaskActivity extends Activity {
         header.addView(brand,
             new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView pageNumber = text(
+        header.addView(text(
             (page + 1) + " / 4", 13, MUTED
-        );
+        ));
 
-        header.addView(pageNumber);
         root.addView(header);
 
         TextView date = text(
@@ -208,11 +226,9 @@ public class TaskActivity extends Activity {
 
     private void buildHome(LinearLayout content) {
 
-        TextView heading = text(
-            "YOUR DAILY FOCUS", 13, MUTED
+        content.addView(
+            text("YOUR DAILY FOCUS", 13, MUTED)
         );
-
-        content.addView(heading);
 
         LinearLayout totalCard = card();
 
@@ -226,7 +242,6 @@ public class TaskActivity extends Activity {
         );
 
         totalCard.addView(totalText);
-
         content.addView(totalCard, margin());
 
         LinearLayout timerCard = card();
@@ -260,23 +275,28 @@ public class TaskActivity extends Activity {
 
         start.setOnClickListener(v -> {
             timer.start();
+            startFocusService();
             updateButtons();
         });
 
         pause.setOnClickListener(v -> {
             timer.pause();
+            stopFocusService();
             updateButtons();
         });
 
         reset.setOnClickListener(v -> {
             timer.reset();
+            stopFocusService();
             updateButtons();
         });
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
+
         controls.addView(start,
             new LinearLayout.LayoutParams(0, -2, 1));
+
         controls.addView(pause,
             new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -310,7 +330,7 @@ public class TaskActivity extends Activity {
             String value = input.getText().toString().trim();
 
             if (!value.isEmpty()) {
-                android.content.SharedPreferences p =
+                SharedPreferences p =
                     getSharedPreferences("CA_FOCUS", MODE_PRIVATE);
 
                 String old = p.getString("tasks", "");
@@ -332,7 +352,7 @@ public class TaskActivity extends Activity {
 
         list.removeAllViews();
 
-        android.content.SharedPreferences p =
+        SharedPreferences p =
             getSharedPreferences("CA_FOCUS", MODE_PRIVATE);
 
         String saved = p.getString("tasks", "");
@@ -409,7 +429,7 @@ public class TaskActivity extends Activity {
         note.setMinLines(8);
         note.setGravity(Gravity.TOP);
 
-        android.content.SharedPreferences p =
+        SharedPreferences p =
             getSharedPreferences("CA_FOCUS_NOTES", MODE_PRIVATE);
 
         note.setText(p.getString("notes", ""));
@@ -466,11 +486,19 @@ public class TaskActivity extends Activity {
                 timer.formatTime(timer.getSessionSeconds())
             );
         }
+
+        if (statusText != null) {
+            statusText.setText(
+                timer.isRunning()
+                    ? "FOCUS SESSION RUNNING"
+                    : "READY TO FOCUS"
+            );
+        }
     }
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
         handler.removeCallbacks(ticker);
+        super.onDestroy();
     }
 }
