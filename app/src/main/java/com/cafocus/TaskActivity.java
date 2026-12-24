@@ -7,10 +7,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.View;
 import android.widget.*;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -21,7 +21,6 @@ public class TaskActivity extends Activity {
     private FocusTimer timer;
     private Handler handler = new Handler();
 
-    private LinearLayout root;
     private TextView timerText;
     private TextView totalText;
     private TextView statusText;
@@ -35,10 +34,14 @@ public class TaskActivity extends Activity {
     private final int WHITE = Color.WHITE;
     private final int MUTED = 0xFF9BAFC5;
 
+    private boolean permissionRequested = false;
+
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+
             if (timer != null && timerText != null) {
+
                 timerText.setText(
                     timer.formatTime(timer.getSessionSeconds())
                 );
@@ -64,16 +67,70 @@ public class TaskActivity extends Activity {
 
         timer = new FocusTimer(this);
 
+        showPage(0);
+
+        handler.post(ticker);
+
         if (timer.isRunning()) {
-            startFocusService();
+            requestNotificationPermissionAndStart();
+        }
+    }
+
+    private void requestNotificationPermissionAndStart() {
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+
+            if (checkSelfPermission(
+                "android.permission.POST_NOTIFICATIONS"
+            ) != PackageManager.PERMISSION_GRANTED) {
+
+                if (!permissionRequested) {
+                    permissionRequested = true;
+
+                    requestPermissions(
+                        new String[]{
+                            "android.permission.POST_NOTIFICATIONS"
+                        },
+                        100
+                    );
+                }
+
+                return;
+            }
         }
 
-        showPage(0);
-        handler.post(ticker);
+        startFocusService();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+        int requestCode,
+        String[] permissions,
+        int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(
+            requestCode, permissions, grantResults
+        );
+
+        if (requestCode == 100) {
+
+            if (timer.isRunning()) {
+                startFocusService();
+            } else {
+                Toast.makeText(
+                    this,
+                    "Notification permission is needed for the background notification.",
+                    Toast.LENGTH_LONG
+                ).show();
+            }
+        }
     }
 
     private void startFocusService() {
-        Intent service = new Intent(this, FocusService.class);
+
+        Intent service = new Intent(
+            this, FocusService.class
+        );
 
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             startForegroundService(service);
@@ -83,12 +140,21 @@ public class TaskActivity extends Activity {
     }
 
     private void stopFocusService() {
-        Intent service = new Intent(this, FocusService.class);
+
+        Intent service = new Intent(
+            this, FocusService.class
+        );
+
         service.setAction("STOP");
+
         startService(service);
     }
 
-    private TextView text(String value, int size, int color) {
+    private TextView text(
+        String value,
+        int size,
+        int color
+    ) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
@@ -98,24 +164,37 @@ public class TaskActivity extends Activity {
     }
 
     private LinearLayout column() {
+
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
+
+        box.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         box.setGravity(Gravity.CENTER);
+
         return box;
     }
 
     private LinearLayout card() {
+
         LinearLayout box = column();
+
         box.setPadding(20, 22, 20, 22);
+
         box.setBackgroundColor(CARD);
+
         return box;
     }
 
     private Button makeButton(String label) {
+
         Button b = new Button(this);
+
         b.setText(label);
         b.setTextColor(WHITE);
         b.setAllCaps(false);
+
         return b;
     }
 
@@ -123,24 +202,33 @@ public class TaskActivity extends Activity {
 
         currentPage = page;
 
-        root = column();
+        LinearLayout root = column();
+
         root.setGravity(Gravity.TOP);
         root.setPadding(20, 30, 20, 20);
         root.setBackgroundColor(BG);
 
         LinearLayout header = new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView brand = text("CA FOCUS", 23, CYAN);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(
+            LinearLayout.HORIZONTAL
+        );
+
+        TextView brand = text(
+            "CA FOCUS", 23, CYAN
+        );
+
         brand.setTypeface(null, Typeface.BOLD);
 
-        header.addView(brand,
-            new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(
+            brand,
+            new LinearLayout.LayoutParams(0, -2, 1)
+        );
 
-        header.addView(text(
-            (page + 1) + " / 4", 13, MUTED
-        ));
+        header.addView(
+            text((page + 1) + " / 4", 13, MUTED)
+        );
 
         root.addView(header);
 
@@ -153,11 +241,13 @@ public class TaskActivity extends Activity {
         );
 
         date.setPadding(0, 10, 0, 25);
+
         root.addView(date);
 
         ScrollView scroll = new ScrollView(this);
 
         LinearLayout content = column();
+
         content.setGravity(Gravity.TOP);
 
         if (page == 0) {
@@ -172,16 +262,22 @@ public class TaskActivity extends Activity {
 
         scroll.addView(content);
 
-        root.addView(scroll,
-            new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(
+            scroll,
+            new LinearLayout.LayoutParams(-1, 0, 1)
+        );
 
         LinearLayout nav = new LinearLayout(this);
+
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(0, 15, 0, 0);
 
-        String[] labels = {"HOME", "STATS", "NOTES", "MORE"};
+        String[] labels = {
+            "HOME", "STATS", "NOTES", "MORE"
+        };
 
         for (int i = 0; i < 4; i++) {
+
             final int index = i;
 
             Button button = makeButton(labels[i]);
@@ -190,36 +286,17 @@ public class TaskActivity extends Activity {
                 i == page ? CYAN : MUTED
             );
 
-            button.setOnClickListener(v -> showPage(index));
+            button.setOnClickListener(
+                v -> showPage(index)
+            );
 
-            nav.addView(button,
-                new LinearLayout.LayoutParams(0, -2, 1));
+            nav.addView(
+                button,
+                new LinearLayout.LayoutParams(0, -2, 1)
+            );
         }
 
         root.addView(nav);
-
-        root.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                startX = event.getX();
-                return true;
-            }
-
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                float difference = event.getX() - startX;
-
-                if (Math.abs(difference) > 80) {
-                    if (difference < 0 && currentPage < 3) {
-                        showPage(currentPage + 1);
-                    } else if (difference > 0 && currentPage > 0) {
-                        showPage(currentPage - 1);
-                    }
-                }
-
-                return true;
-            }
-
-            return true;
-        });
 
         setContentView(root);
     }
@@ -242,6 +319,7 @@ public class TaskActivity extends Activity {
         );
 
         totalCard.addView(totalText);
+
         content.addView(totalCard, margin());
 
         LinearLayout timerCard = card();
@@ -255,7 +333,10 @@ public class TaskActivity extends Activity {
             43, WHITE
         );
 
-        timerText.setTypeface(null, Typeface.BOLD);
+        timerText.setTypeface(
+            null, Typeface.BOLD
+        );
+
         timerText.setPadding(0, 35, 0, 15);
 
         timerCard.addView(timerText);
@@ -274,33 +355,48 @@ public class TaskActivity extends Activity {
         Button reset = makeButton("RESET TODAY");
 
         start.setOnClickListener(v -> {
+
             timer.start();
-            startFocusService();
+
+            requestNotificationPermissionAndStart();
+
             updateButtons();
         });
 
         pause.setOnClickListener(v -> {
+
             timer.pause();
+
             stopFocusService();
+
             updateButtons();
         });
 
         reset.setOnClickListener(v -> {
+
             timer.reset();
+
             stopFocusService();
+
             updateButtons();
         });
 
         LinearLayout controls = new LinearLayout(this);
+
         controls.setGravity(Gravity.CENTER);
 
-        controls.addView(start,
-            new LinearLayout.LayoutParams(0, -2, 1));
+        controls.addView(
+            start,
+            new LinearLayout.LayoutParams(0, -2, 1)
+        );
 
-        controls.addView(pause,
-            new LinearLayout.LayoutParams(0, -2, 1));
+        controls.addView(
+            pause,
+            new LinearLayout.LayoutParams(0, -2, 1)
+        );
 
         timerCard.addView(controls);
+
         timerCard.addView(reset);
 
         content.addView(timerCard, margin());
@@ -312,6 +408,7 @@ public class TaskActivity extends Activity {
         );
 
         EditText input = new EditText(this);
+
         input.setHint("Enter your study task");
         input.setHintTextColor(MUTED);
         input.setTextColor(WHITE);
@@ -319,28 +416,41 @@ public class TaskActivity extends Activity {
         tasks.addView(input);
 
         Button add = makeButton("ADD TASK");
+
         tasks.addView(add);
 
         LinearLayout list = column();
+
         tasks.addView(list);
 
         loadTasks(list);
 
         add.setOnClickListener(v -> {
-            String value = input.getText().toString().trim();
+
+            String value = input.getText()
+                .toString().trim();
 
             if (!value.isEmpty()) {
-                SharedPreferences p =
-                    getSharedPreferences("CA_FOCUS", MODE_PRIVATE);
 
-                String old = p.getString("tasks", "");
+                SharedPreferences p =
+                    getSharedPreferences(
+                        "CA_FOCUS", MODE_PRIVATE
+                    );
+
+                String old = p.getString(
+                    "tasks", ""
+                );
 
                 String updated = old.isEmpty()
-                    ? value : old + "\n" + value;
+                    ? value
+                    : old + "\n" + value;
 
-                p.edit().putString("tasks", updated).apply();
+                p.edit()
+                    .putString("tasks", updated)
+                    .apply();
 
                 input.setText("");
+
                 loadTasks(list);
             }
         });
@@ -353,12 +463,20 @@ public class TaskActivity extends Activity {
         list.removeAllViews();
 
         SharedPreferences p =
-            getSharedPreferences("CA_FOCUS", MODE_PRIVATE);
+            getSharedPreferences(
+                "CA_FOCUS", MODE_PRIVATE
+            );
 
-        String saved = p.getString("tasks", "");
+        String saved = p.getString(
+            "tasks", ""
+        );
 
         if (saved.isEmpty()) {
-            list.addView(text("No tasks yet", 14, MUTED));
+
+            list.addView(
+                text("No tasks yet", 14, MUTED)
+            );
+
             return;
         }
 
@@ -369,6 +487,7 @@ public class TaskActivity extends Activity {
             final int index = i;
 
             CheckBox check = new CheckBox(this);
+
             check.setText(tasks[i]);
             check.setTextColor(WHITE);
 
@@ -376,11 +495,17 @@ public class TaskActivity extends Activity {
                 p.getBoolean("done_" + i, false)
             );
 
-            check.setOnCheckedChangeListener((b, checked) -> {
-                p.edit()
-                    .putBoolean("done_" + index, checked)
-                    .apply();
-            });
+            check.setOnCheckedChangeListener(
+                (button, checked) -> {
+
+                    p.edit()
+                        .putBoolean(
+                            "done_" + index,
+                            checked
+                        )
+                        .apply();
+                }
+            );
 
             list.addView(check);
         }
@@ -390,29 +515,43 @@ public class TaskActivity extends Activity {
 
         LinearLayout today = card();
 
-        today.addView(text("TODAY'S FOCUS", 16, MUTED));
+        today.addView(
+            text("TODAY'S FOCUS", 16, MUTED)
+        );
 
-        today.addView(text(
-            timer.formatTime(timer.getTodaySeconds()),
-            32, CYAN
-        ));
+        today.addView(
+            text(
+                timer.formatTime(
+                    timer.getTodaySeconds()
+                ),
+                32, CYAN
+            )
+        );
 
         content.addView(today, margin());
 
         LinearLayout week = card();
 
-        week.addView(text("LAST 7 DAYS", 16, MUTED));
+        week.addView(
+            text("LAST 7 DAYS", 16, MUTED)
+        );
 
-        week.addView(text(
-            timer.formatTime(timer.getWeeklySeconds()),
-            32, WHITE
-        ));
+        week.addView(
+            text(
+                timer.formatTime(
+                    timer.getWeeklySeconds()
+                ),
+                32, WHITE
+            )
+        );
 
         content.addView(week, margin());
 
         content.addView(
-            text("Your focus history is stored locally.",
-                13, MUTED)
+            text(
+                "Your focus history is stored locally.",
+                13, MUTED
+            )
         );
     }
 
@@ -420,29 +559,45 @@ public class TaskActivity extends Activity {
 
         LinearLayout notes = card();
 
-        notes.addView(text("STUDY NOTES", 20, WHITE));
+        notes.addView(
+            text("STUDY NOTES", 20, WHITE)
+        );
 
         EditText note = new EditText(this);
-        note.setHint("Write your study notes here...");
+
+        note.setHint(
+            "Write your study notes here..."
+        );
+
         note.setHintTextColor(MUTED);
         note.setTextColor(WHITE);
         note.setMinLines(8);
         note.setGravity(Gravity.TOP);
 
         SharedPreferences p =
-            getSharedPreferences("CA_FOCUS_NOTES", MODE_PRIVATE);
+            getSharedPreferences(
+                "CA_FOCUS_NOTES", MODE_PRIVATE
+            );
 
-        note.setText(p.getString("notes", ""));
+        note.setText(
+            p.getString("notes", "")
+        );
 
         Button save = makeButton("SAVE NOTES");
 
         save.setOnClickListener(v -> {
+
             p.edit()
-                .putString("notes", note.getText().toString())
+                .putString(
+                    "notes",
+                    note.getText().toString()
+                )
                 .apply();
 
             Toast.makeText(
-                this, "Notes saved", Toast.LENGTH_SHORT
+                this,
+                "Notes saved",
+                Toast.LENGTH_SHORT
             ).show();
         });
 
@@ -456,22 +611,29 @@ public class TaskActivity extends Activity {
 
         LinearLayout about = card();
 
-        about.addView(text("CA FOCUS 2.0", 25, CYAN));
+        about.addView(
+            text("CA FOCUS 2.0", 25, CYAN)
+        );
 
-        about.addView(text(
-            "Your personal study companion.",
-            15, WHITE
-        ));
+        about.addView(
+            text(
+                "Your personal study companion.",
+                15, WHITE
+            )
+        );
 
-        about.addView(text(
-            "Focus. Learn. Achieve.",
-            14, MUTED
-        ));
+        about.addView(
+            text(
+                "Focus. Learn. Achieve.",
+                14, MUTED
+            )
+        );
 
         content.addView(about, margin());
     }
 
     private LinearLayout.LayoutParams margin() {
+
         LinearLayout.LayoutParams lp =
             new LinearLayout.LayoutParams(-1, -2);
 
@@ -481,24 +643,40 @@ public class TaskActivity extends Activity {
     }
 
     private void updateButtons() {
+
         if (timerText != null) {
+
             timerText.setText(
-                timer.formatTime(timer.getSessionSeconds())
+                timer.formatTime(
+                    timer.getSessionSeconds()
+                )
             );
         }
 
         if (statusText != null) {
+
             statusText.setText(
                 timer.isRunning()
                     ? "FOCUS SESSION RUNNING"
                     : "READY TO FOCUS"
             );
         }
+
+        if (totalText != null) {
+
+            totalText.setText(
+                timer.formatTime(
+                    timer.getTodaySeconds()
+                )
+            );
+        }
     }
 
     @Override
     protected void onDestroy() {
+
         handler.removeCallbacks(ticker);
+
         super.onDestroy();
     }
 }
