@@ -1,4 +1,3 @@
-
 package com.cafocus;
 
 import android.app.Service;
@@ -12,7 +11,9 @@ import android.os.IBinder;
 
 public class FocusService extends Service {
 
-    private static final String CHANNEL_ID = "CA_FOCUS_CHANNEL";
+    private static final String CHANNEL_ID =
+        "CA_FOCUS_CHANNEL";
+
     private static final int NOTIFICATION_ID = 101;
 
     private Handler handler;
@@ -21,15 +22,20 @@ public class FocusService extends Service {
     private final Runnable updater = new Runnable() {
         @Override
         public void run() {
+
             if (timer != null && timer.isRunning()) {
+
                 long today = timer.getTodaySeconds();
 
                 updateNotification(
-                    "Today's focus: " + timer.formatTime(today)
+                    "Today's focus: " +
+                    timer.formatTime(today)
                 );
 
                 handler.postDelayed(this, 1000);
+
             } else {
+                stopForeground(true);
                 stopSelf();
             }
         }
@@ -41,11 +47,16 @@ public class FocusService extends Service {
 
         timer = new FocusTimer(this);
         handler = new Handler();
+
         createNotificationChannel();
     }
 
     @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
+    public int onStartCommand(
+        Intent intent,
+        int flags,
+        int startId
+    ) {
 
         if (intent != null &&
             "STOP".equals(intent.getAction())) {
@@ -64,7 +75,9 @@ public class FocusService extends Service {
 
         startForeground(
             NOTIFICATION_ID,
-            buildNotification("Focus session running")
+            buildNotification(
+                "Focus session running"
+            )
         );
 
         handler.removeCallbacks(updater);
@@ -75,7 +88,7 @@ public class FocusService extends Service {
 
     private void createNotificationChannel() {
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= 26) {
 
             NotificationChannel channel =
                 new NotificationChannel(
@@ -85,35 +98,48 @@ public class FocusService extends Service {
                 );
 
             channel.setDescription(
-                "Shows your active study timer"
+                "Displays your active study timer"
             );
 
             NotificationManager manager =
-                getSystemService(NotificationManager.class);
+                getSystemService(
+                    NotificationManager.class
+                );
 
             manager.createNotificationChannel(channel);
         }
     }
 
-    private Notification buildNotification(String message) {
+    private Notification buildNotification(
+        String message
+    ) {
 
         Notification.Builder builder;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder = new Notification.Builder(this, CHANNEL_ID);
+        if (Build.VERSION.SDK_INT >= 26) {
+
+            builder = new Notification.Builder(
+                this, CHANNEL_ID
+            );
+
         } else {
+
             builder = new Notification.Builder(this);
         }
 
         return builder
             .setContentTitle("CA Focus")
             .setContentText(message)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(
+                android.R.drawable.ic_lock_idle_alarm
+            )
             .setOngoing(true)
             .build();
     }
 
-    private void updateNotification(String message) {
+    private void updateNotification(
+        String message
+    ) {
 
         NotificationManager manager =
             (NotificationManager) getSystemService(
@@ -128,6 +154,7 @@ public class FocusService extends Service {
 
     @Override
     public void onDestroy() {
+
         if (handler != null) {
             handler.removeCallbacks(updater);
         }
